@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Фитнес на 30 дней — отладка</title>
+  <style>
+    body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#f6f7f8;color:#111}
+    header{background:#4caf50;color:#fff;padding:14px;text-align:center;font-weight:700}
+    .container{max-width:820px;margin:14px auto;padding:12px}
+    .row{margin:10px 0}
+    .progress-outer{background:#e0e0e0;border-radius:999px;height:14px;overflow:hidden}
+    .progress-inner{height:100%;background:linear-gradient(90deg,#67d38a,#4caf50);width:0;transition:width .3s}
+    .calendar{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+    .cal-day{background:#fff;padding:8px;border-radius:8px;text-align:center;border:1px solid #e6e6e6}
+    .cal-day.done{background:#4caf50;color:#fff;border-color:#3b8f3b}
+    .ex{background:#fff;padding:10px;border-radius:8px;border:1px solid #e6e6e6;margin-bottom:8px}
+    .btn{display:inline-block;padding:10px 14px;border-radius:8px;border:0;background:#4caf50;color:#fff;cursor:pointer}
+    .btn.secondary{background:#efefef;color:#333}
+    pre#errorBox{background:#111;color:#ffd2a6;padding:10px;border-radius:6px;white-space:pre-wrap;overflow:auto}
+    .note{font-size:13px;color:#444;background:#fff;padding:10px;border-radius:6px;border:1px solid #eee}
+    noscript{display:block;background:#ffecec;padding:10px;border:1px solid #f5c6c6;border-radius:6px;margin:10px 0;}
+  </style>
+</head>
+<body>
+  <header>Фитнес на 30 дней — тест и отладка</header>
+  <main class="container">
+    <noscript>JavaScript отключён — эта страница требует включённый JS.</noscript>
+
+    <div class="row note" id="envNote">Проверка окружения...</div>
+
+    <div class="row">
+      <div class="progress-outer"><div id="progressBar" class="progress-inner"></div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:6px">
+        <div>Выполнено: <b id="daysDone">0</b></div>
+        <div>Осталось: <b id="daysLeft">30</b></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div id="todayLabel" style="font-weight:700">—</div>
+      <div id="exList" style="margin-top:10px"></div>
+      <div style="text-align:center;margin-top:10px">
+        <button id="doneBtn" class="btn">✔ Сделано</button>
+        <button id="resetBtn" class="btn secondary">Сброс прогресса</button>
+      </div>
+    </div>
+
+    <h3 style="margin-top:16px">Календарь</h3>
+    <div id="calendar" class="calendar"></div>
+
+    <h3 style="margin-top:16px">Диагностика (если что-то не работает — сюда выведется ошибка)</h3>
+    <pre id="errorBox">Ошибок нет — ожидаю выполнение кода.</pre>
+
+    <div style="margin-top:12px" class="note">
+      Если приложение не работает на iPhone:
+      <ul>
+        <li>Убедитесь, что файл сохранён как <code>index_debug.html</code> (не .txt).</li>
+        <li>Откройте через Safari: Файлы → тап по HTML → Поделиться → «Открыть в Safari». Иногда прямой просмотр в приложении Файлы не запускает скрипты.</li>
+        <li>Если хотите надёжно — загрузите на GitHub Pages / Netlify (они дают HTTPS) и откройте URL.</li>
+      </ul>
+    </div>
+  </main>
+
+<script>
+(function(){
+  const errorBox = document.getElementById('errorBox');
+  function showError(msg){
+    errorBox.textContent = msg && msg.stack ? (msg.stack + '\n\n' + (msg.message||'')) : String(msg);
+    console.error(msg);
+  }
+
+  try{
+    // простая среда: проверяем протокол и доступность localStorage
+    const envNote = document.getElementById('envNote');
+    let envMsg = 'Протокол: ' + location.protocol;
+    try {
+      localStorage.setItem('__test_ls','1');
+      localStorage.removeItem('__test_ls');
+      envMsg += ' · localStorage: OK';
+    } catch(e){
+      envMsg += ' · localStorage: НЕДОСТУПЕН ('+e.message+')';
+    }
+    envNote.textContent = envMsg;
+
+    // ---- приложение ----
+    const DAYS = 30;
+    const STORAGE_KEY = 'fitnessDebugPlanV1';
+    let plan = [];
+    let currentDay = 1;
+
+    function createDefaultPlan(){
+      const arr=[];
+      for(let i=1;i<=DAYS;i++){
+        const type = (i%7===0) ? 'Восстановление' : (i%2===1) ? 'Силовая' : 'Кардио';
+        arr.push({day:i,type,completed:false,exercises:generateExercisesForDay(i)});
+      }
+      return arr;
+    }
+    function generateExercisesForDay(i){
+      const warm = {name:'Разминка (5 минут)'};
+      const stretch = {name:'Растяжка (6 минут)'};
+      const main = [];
+      if(i%7===0){
+        main.push({name:'Лёгкая прогулка — 15 минут'});
+      } else if(i%2===1){
+        main.push({name:'Отжимания — ' + (5+Math.floor(i/2)*2) + ' раз'});
+        main.push({name:'Приседания — ' + (10+Math.floor(i/2)*3) + ' раз'});
+        main.push({name:'Планка — ' + (20+Math.floor(i/2)*5) + ' секунд'});
+      } else {
+        main.push({name:'Бёрпи — ' + (5+Math.floor(i/2)) + ' раз'});
+        main.push({name:'Скакалка — ' + (30+Math.floor(i/2)*10) + ' секунд'});
+        main.push({name:'Пресс (скручивания) — ' + (10+Math.floor(i/2)*3) + ' раз'});
+      }
+      return [warm, ...main, stretch];
+    }
+
+    function load(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(raw){
+          const parsed = JSON.parse(raw);
+          plan = parsed.plan || createDefaultPlan();
+          currentDay = parsed.currentDay || 1;
+        } else {
+          plan = createDefaultPlan();
+          currentDay = 1;
+          save();
+        }
+      } catch(e){
+        // если парсинг упал — пересоздаём
+        plan = createDefaultPlan(); currentDay = 1; save();
+        showError('Ошибка загрузки localStorage — создал новый план: ' + (e.message||e));
+      }
+    }
+    function save(){
+      try{
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({plan, currentDay}));
+      } catch(e){
+        showError('Ошибка сохранения в localStorage: ' + (e.message||e));
+      }
+    }
+
+    function renderProgress(){
+      const done = plan.filter(p=>p.completed).length;
+      document.getElementById('progressBar').style.width = (done/DAYS*100) + '%';
+      document.getElementById('daysDone').textContent = done;
+      document.getElementById('daysLeft').textContent = DAYS - done;
+      const cal = document.getElementById('calendar'); cal.innerHTML = '';
+      for(let i=1;i<=DAYS;i++){
+        const c = document.createElement('div');
+        c.className = 'cal-day' + (plan[i-1].completed ? ' done' : '');
+        c.textContent = i;
+        c.addEventListener('click', ()=> { currentDay = i; renderExercises(); });
+        cal.appendChild(c);
+      }
+    }
+
+    function renderExercises(){
+      const d = plan[currentDay-1];
+      document.getElementById('todayLabel').textContent = 'Сегодня: День ' + d.day + ' — ' + d.type;
+      const el = document.getElementById('exList'); el.innerHTML = '';
+      d.exercises.forEach(ex=>{
+        const div = document.createElement('div'); div.className = 'ex';
+        div.textContent = ex.name;
+        el.appendChild(div);
+      });
+      document.getElementById('doneBtn').disabled = !!d.completed;
+    }
+
+    document.getElementById('doneBtn').addEventListener('click', ()=>{
+      plan[currentDay-1].completed = true;
+      if(currentDay < DAYS) currentDay++;
+      save();
+      renderExercises(); renderProgress();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', ()=>{
+      if(confirm('Сбросить весь прогресс?')){
+        plan = createDefaultPlan(); currentDay = 1; save(); renderExercises(); renderProgress();
+      }
+    });
+
+    // init
+    load();
+    renderExercises();
+    renderProgress();
+
+    // если есть ошибка в процессе — отловим её глобально и покажем
+    window.addEventListener('error', function(e){
+      showError(e.error || e.message || e);
+    });
+    window.addEventListener('unhandledrejection', function(e){
+      showError('UnhandledRejection: ' + (e.reason && (e.reason.stack || e.reason.message || e.reason) || e.reason));
+    });
+
+  } catch(mainErr){
+    showError(mainErr);
+  }
+})();
+</script>
+</body>
+</html>
+
+
+
+
+
+
